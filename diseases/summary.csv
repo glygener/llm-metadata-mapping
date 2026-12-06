@@ -9,3 +9,4 @@ EXP-007,Taylor DiMenna,11/19/26,80307ab,95ef814,GPT-4o,Baseline,Second baseline 
 EXP-008,Taylor DiMenna,11/23/26,3dd69e9,2fcf0c1,GPT-4o,Baseline,Baseline of manually mapped names,96.2,3.8,88.2,11.8,80.4,8.9,57.7,,
 EXP-009,Taylor DiMenna,11/24/26,2fcf0c1,79d2a73,GPT-4o,ACCEPT,Add No Match Found directions,89.4,10.6,88,12,86.4,13.5,58.1,1,2
 EXP-010,Taylor DiMenna,11/24/26,79d2a73,a1ba7ad,GPT-4o,ACCEPT,Add hierarchical rules,83,17,75,25,91.4,11.4,68.6,3,0
+EXP-011,Taylor DiMenna,12/6/26,77c2d41,0432c62,GPT-4o,Baseline,EXP-011: Complete manually mapped baseline,93.5,6.5,93.5,6.5,77.6,10.3,58.6,,
