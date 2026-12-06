@@ -46,3 +46,18 @@ ID,count,name,namespacename,namespaceid,mappingname,rank,matchCount
 12839,6,mucolipidosis i,glycoproteinosis,DOID:3343,,,0
 12851,8,trophoblastic disease,trophoblastic neoplasm,DOID:4085,,,0
 12852,8,invasive mole,gestational trophoblastic neoplasm,DOID:3590,,,0
+2494,1,guam amyotrophic lateral sclerosis,amyotrophic lateral sclerosis-parkinsonism/dementia complex 1,DOID:0111246,,,0
+2501,1,juvenile chronic arthritis,juvenile idiopathic arthritis,DOID:676,,,0
+2505,1,leukocyte adhesion deficiency type 1,leukocyte adhesion deficiency 1,DOID:0110910,,,0
+2509,1,myoclonic epileptic encephalopathy,early myoclonic encephalopathy,DOID:308,,,0
+2510,1,morquio a syndrome,mucopolysaccharidosis IVA,DOID:0111391,,,0
+2515,1,batten's disease,neuronal ceroid lipofuscinosis,DOID:0110731,,,0
+2521,1,wilms tumor,Wilms' tumor,DOID:2154,,,0
+2523,1,invasive deep mycosis,invasive deep mycosis,DOID:0050136,,,0
+2526,1,carbohydrate-deficient glycoprotein syndrome type ii,congenital disorder of glycosylation type II,DOID:0050571,,,0
+2527,1,huntington chorea,Huntington's disease,DOID:12858,,,0
+2534,1,polycystic kidney,polycystic kidney disease,DOID:0080322,,,0
+2535,1,small-cell carcinoma,small cell carcinoma,DOID:0050685,,,0
+2544,1,carbohydrate deficient glycoprotein syndrome type ii,congenital disorder of glycosylation type II,DOID:0050571,,,0
+2548,1,mucopolysaccharidosis type vi,mucopolysaccharidosis VI,DOID:12800,,,0
+2563,1,twitcher,Krabbe disease,DOID:10587,,,0
