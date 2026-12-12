@@ -20,7 +20,7 @@ XLSX_IN = [
     BASE_DIR / "tissues/data/mapping_BS_TissueWithSpecies-mapped.xlsx",
 ]
 
-XLSX_OUT = BASE_DIR / "tissues/data/mapping_BS_Tissue-mapped_processed.xlsx"
+XLSX_OUT = BASE_DIR / "tissues/data/mapping_BS_Tissue-mapped_processed_experiment.xlsx"
 
 # Input columns
 
@@ -333,107 +333,125 @@ def select_best_documents(terms, max_candidates=5):
 
 def lookup_tissue(original_name, scientific_name, reference_name=None):
     """
-    Primary retrieval uses only the original input and LLM-standardized term.
-    The reference label is deliberately excluded to prevent circular validation.
-
-    Search the original term first. Only use the standardized term if the
-    original term does not produce an exact label or synonym match.
+    Search both original and standardized terms.
+    Prefer higher-confidence matches and preserve original-term matches
+    when classification priority and score are tied.
     """
-
     original_term = str(original_name).strip()
     scientific_term = str(scientific_name).strip()
 
-    # Stage 1: Search the original input only.
     original_results = select_best_documents([original_term])
 
-    exact_matches = original_results["exact_matches"]
-    review_candidates = list(original_results["review_candidates"])
+    all_candidates = (
+        original_results["exact_matches"]
+        + original_results["review_candidates"]
+    )
     search_errors = list(original_results["search_errors"])
 
-    if exact_matches:
-        selected = exact_matches[0]
-
-        return {
-            "ols_name": selected["label"],
-            "ontology_id": selected["ontology_id"],
-            "match_type": selected["match_type"],
-            "matched_query": selected["matched_query"],
-            "candidate_list": ranked_candidates_to_json(
-                exact_matches + review_candidates
-            ),
-            "search_errors": search_errors
-        }
-
-    # Stage 2: Search the LLM-standardized term if it differs.
     if (
         scientific_term
         and scientific_term.casefold() != original_term.casefold()
     ):
         standardized_results = select_best_documents([scientific_term])
 
+        all_candidates.extend(
+            standardized_results["exact_matches"]
+            + standardized_results["review_candidates"]
+        )
         search_errors.extend(standardized_results["search_errors"])
 
-        if standardized_results["exact_matches"]:
-            selected = standardized_results["exact_matches"][0]
-
-            return {
-                "ols_name": selected["label"],
-                "ontology_id": selected["ontology_id"],
-                "match_type": selected["match_type"],
-                "matched_query": selected["matched_query"],
-                "candidate_list": ranked_candidates_to_json(
-                    standardized_results["exact_matches"]
-                    + review_candidates
-                    + standardized_results["review_candidates"]
-                ),
-                "search_errors": search_errors
-            }
-
-        review_candidates.extend(
-            standardized_results["review_candidates"]
-        )
-
-    # Remove duplicate candidate IDs and keep the strongest candidates.
     unique_candidates = {}
 
-    for candidate in review_candidates:
+    for candidate in all_candidates:
         ontology_id = candidate["ontology_id"]
         existing = unique_candidates.get(ontology_id)
 
         if (
             existing is None
-            or candidate["score"] > existing["score"]
+            or candidate["priority"] > existing["priority"]
+            or (
+                candidate["priority"] == existing["priority"]
+                and candidate["score"] > existing["score"]
+            )
         ):
             unique_candidates[ontology_id] = candidate
 
-    review_candidates = sorted(
+    ranked = sorted(
         unique_candidates.values(),
-        key=lambda item: -item["score"]
-    )[:5]
+        key=lambda item: (
+            -item["priority"],
+            -item["score"],
+            item["label"]
+        )
+    )
 
-    if review_candidates:
+    # Prefer exact matches from the original input term.
+    # Do not let a standardized-term match override an ambiguous
+    # original-term result.
+    original_exact_matches = original_results["exact_matches"]
+
+    if original_exact_matches:
+        selected = original_exact_matches[0]
+        return {
+            "ols_name": selected["label"],
+            "ontology_id": selected["ontology_id"],
+            "match_type": selected["match_type"],
+            "matched_query": selected["matched_query"],
+            "candidate_list": ranked_candidates_to_json(ranked),
+            "search_errors": search_errors
+        }
+
+    # If the original term produced only lower-confidence candidates,
+    # preserve them for human review instead of selecting a standardized
+    # term automatically.
+    if original_results["review_candidates"]:
         return {
             "ols_name": None,
             "ontology_id": None,
             "match_type": "Needs manual review",
             "matched_query": None,
-            "candidate_list": ranked_candidates_to_json(
-                review_candidates
-            ),
+            "candidate_list": ranked_candidates_to_json(ranked[:5]),
+            "search_errors": search_errors
+        }
+
+    # Use standardized-term exact matches only when the original
+    # term returned no candidates.
+    standardized_exact_matches = [
+        item for item in ranked
+        if item["priority"] >= 2
+        and item["matched_query"].strip().casefold()
+        == scientific_term.casefold()
+    ]
+
+    if standardized_exact_matches:
+        selected = standardized_exact_matches[0]
+        return {
+            "ols_name": selected["label"],
+            "ontology_id": selected["ontology_id"],
+            "match_type": selected["match_type"],
+            "matched_query": selected["matched_query"],
+            "candidate_list": ranked_candidates_to_json(ranked),
+            "search_errors": search_errors
+        }
+
+    if ranked:
+        return {
+            "ols_name": None,
+            "ontology_id": None,
+            "match_type": "Needs manual review",
+            "matched_query": None,
+            "candidate_list": ranked_candidates_to_json(ranked[:5]),
             "search_errors": search_errors
         }
 
     return {
         "ols_name": None,
         "ontology_id": None,
-        "match_type": (
-            "API error" if search_errors else "No candidate found"
-        ),
+        "match_type": "API error" if search_errors else "No candidate found",
         "matched_query": None,
         "candidate_list": "[]",
         "search_errors": search_errors
     }
-
 
 def ranked_candidates_to_json(candidates):
     return json.dumps([
